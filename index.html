@@ -1,0 +1,132 @@
+<!DOCTYPE conflation>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>just wait...</title>
+    <!-- Tailwind CSS CDN'i yükleniyor --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Inter fontunu kullanmak için (Ekstra kalınlıklar da eklendi) */
+        @import url('https://fonts2.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif; /* Inter fontu kullanılacak */
+            
+            background-image: url('./assets/background.png'); /* Resim yolu */
+            
+            /* Resmi dikeyde tam sığdır, yatayda boşluk kalabilir (contain) */
+            background-size: contain; 
+            
+            background-position: center; /* Resmi ortala */
+            background-repeat: no-repeat; /* Resmin tekrar etmesini engelle */
+            
+            /* Boş kalan kısımları siyah ile doldur */
+            background-color: #000000; 
+        }
+        /* Mutlak konumlandırma için body'nin konumunu göreceli yapıyoruz */
+        .relative-body {
+            position: relative; 
+        }
+        /* creepy.jpg için boyutlandırma */
+        .creepy-image {
+            width: 100px; /* Genişlik ayarı */
+            height: auto;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<!-- Body'ye relative-body sınıfı eklendi ve kutuyu ekranın altına yaslamak için justify-end kullanılıyor. -->
+<body class="flex items-end justify-center min-h-screen p-4 pb-12 relative-body">
+
+    <!-- DEĞİŞİKLİK: Hazır mısın Pop-up Modalı (Arka plan siyah şeffaf, Modal kutusu siyah ve beyaz çerçeveli) -->
+    <div id="ready-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm">
+        <div class="bg-black p-8 md:p-12 rounded-xl shadow-2xl max-w-sm w-full text-center border border-white">
+            <h2 class="text-3xl font-extrabold text-white mb-6">it is coming</h2>
+            <!-- DEĞİŞİKLİK: Buton renkli değil, şeffaf arka plan ve beyaz çerçeveli -->
+            <button id="confirm-button" 
+                    class="w-full bg-transparent text-white font-bold py-3 rounded-lg shadow-md border border-white hover:bg-white/10 transition duration-150 transform hover:scale-[1.02]">
+                ok
+            </button>
+        </div>
+    </div>
+    
+    <!-- Arka plan müziği için <audio> etiketi -->
+    <!-- Müzik başlangıçta sessiz (muted) ve döngüde (loop). -->
+    <audio id="background-audio" loop muted>
+        <source src="./assets/background_music.mp3" type="audio/mpeg">
+        Tarayıcınız ses etiketini desteklemiyor.
+    </audio>
+
+    <!-- Sağ üst köşeye konumlandırılmış creepy.jpg görseli -->
+    <img src="./assets/creepy.jpg" alt="Creepy Image" class="creepy-image absolute top-4 right-4 rounded-lg shadow-xl" onerror="this.onerror=null; this.src='https://placehold.co/100x100/333333/FFFFFF?text=Gorsel+Yok';">
+    
+    <!-- Ana Kapsayıcı (Arka plansız, sadece hizalama için) -->
+    <div class="max-w-xl w-full p-6 md:p-8 text-center transition-all duration-500">
+        
+        <!-- Geri Sayım Metni (Sadece "X days left" formatı) -->
+        <div class="flex items-center justify-center">
+            <!-- whitespace-nowrap eklendi, metnin tek satırda kalmasını sağlar. -->
+            <p id="days-remaining" class="text-4xl sm:text-6xl font-bold text-white uppercase tracking-widest whitespace-nowrap transition-transform duration-500 ease-in-out">
+                -- DAYS LEFT
+            </p>
+        </div>
+
+    </div>
+
+    <script>
+        // Hedef tarih 11 Nisan 2027, gece yarısı (00:00:00) olarak ayarlanır.
+        const TARGET_DATE = new Date('April 11, 2027 00:00:00').getTime();
+        const daysElement = document.getElementById('days-remaining');
+        const audio = document.getElementById('background-audio');
+        
+        // Modal elementleri
+        const readyModal = document.getElementById('ready-modal');
+        const confirmButton = document.getElementById('confirm-button');
+
+        // Geri sayım mantığı
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = TARGET_DATE - now;
+
+            if (distance < 0) {
+                daysElement.textContent = "TIME HAS COME!";
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            daysElement.textContent = `${days.toLocaleString('tr-TR')} DAYS LEFT`;
+        }
+
+        // Müzik başlatma ve modal kapatma mantığı
+        function startAppAndAudio() {
+            // Modalı hemen gizle
+            readyModal.style.display = 'none';
+
+            if (audio) {
+                const playPromise = audio.play();
+
+                if (playPromise !== undefined) {
+                    playPromise.then(_ => {
+                        // Oynatma başarılı, sesi aç
+                        audio.muted = false;
+                        // Olay dinleyicisini kaldır
+                        confirmButton.removeEventListener('click', startAppAndAudio);
+                    }).catch(error => {
+                        // Oynatma engellendi (tarayıcı politikası)
+                        console.log('Audio playback blocked, trying to start muted.');
+                        // Müzik çalmasa bile modalı kapatmış oluyoruz.
+                    });
+                }
+            }
+        }
+        
+        // Kullanıcı "EVET, BAŞLAT" düğmesine tıkladığında uygulamayı başlat
+        confirmButton.addEventListener('click', startAppAndAudio);
+
+        // Geri sayımı başlat
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+
+</body>
+</html>
